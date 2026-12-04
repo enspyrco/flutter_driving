@@ -1,0 +1,17 @@
+name: flutter_driving_example
+description: An app to drive with flutter_driving, and to test it against.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_driving_extension:
+    path: ..
+  material_ui: ^1.12.0
+
+flutter:
+  uses-material-design: true

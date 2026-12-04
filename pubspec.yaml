@@ -1,0 +1,11 @@
+name: flutter_driving_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/flutter_driving_api
+  - packages/flutter_driving_extension
+  - packages/flutter_driving_mcp_server
+  - packages/flutter_driving_extension/example
