@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed packages
+      - name: Analyze
+        run: |
+          for p in packages/flutter_driving_api packages/flutter_driving_extension packages/flutter_driving_extension/example packages/flutter_driving_mcp_server; do
+            (cd "$p" && dart analyze --fatal-infos)
+          done
+      - name: Test flutter_driving_api
+        working-directory: packages/flutter_driving_api
+        run: dart test
+      - name: Test flutter_driving_extension
+        working-directory: packages/flutter_driving_extension
+        run: flutter test
+      - name: Test flutter_driving_mcp_server
+        working-directory: packages/flutter_driving_mcp_server
+        run: dart test

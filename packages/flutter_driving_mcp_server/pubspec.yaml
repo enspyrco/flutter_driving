@@ -1,0 +1,21 @@
+name: flutter_driving_mcp_server
+description: An MCP server that launches, attaches to and drives a Flutter app through the flutter_driving extension, without taking focus.
+version: 0.1.0
+repository: https://github.com/enspyrco/flutter_driving/tree/main/packages/flutter_driving_mcp_server
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+executables:
+  flutter_driving_mcp_server:
+
+dependencies:
+  checked_json: ^0.5.0
+  dart_mcp: ^0.5.2
+  flutter_driving_api: ^0.1.0
+  vm_service: ^15.4.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.25.6

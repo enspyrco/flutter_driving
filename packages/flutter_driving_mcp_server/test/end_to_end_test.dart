@@ -1,0 +1,157 @@
+@Tags(['macos-app'])
+@Timeout(Duration(minutes: 10))
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dart_mcp/client.dart';
+import 'package:dart_mcp/stdio.dart';
+import 'package:test/test.dart';
+
+/// Drives the example app through the MCP server over stdio, the way Claude
+/// Code does, with the app started hidden: every frame it draws is one the
+/// frame pump drew. Builds a macOS app, so it runs only when asked:
+/// `FLUTTER_DRIVING_E2E=1 dart test -t macos-app`.
+void main() {
+  final enabled =
+      Platform.isMacOS && Platform.environment['FLUTTER_DRIVING_E2E'] == '1';
+  late ServerConnection server;
+  late Process process;
+
+  Future<String> frontmostApp() async {
+    final result = await Process.run('osascript', [
+      '-e',
+      'tell application "System Events" to get name of first application '
+          'process whose frontmost is true',
+    ]);
+    return '${result.stdout}'.trim();
+  }
+
+  Future<CallToolResult> call(
+    String tool, [
+    Map<String, Object?> arguments = const {},
+  ]) => server.callTool(CallToolRequest(name: tool, arguments: arguments));
+
+  String textOf(CallToolResult result) => [
+    for (final c in result.content)
+      if (c.isText) (c as TextContent).text,
+  ].join('\n');
+
+  Future<String> ok(
+    String tool, [
+    Map<String, Object?> arguments = const {},
+  ]) async {
+    final result = await call(tool, arguments);
+    final text = textOf(result);
+    expect(result.isError ?? false, isFalse, reason: '$tool: $text');
+    return text;
+  }
+
+  String refOf(String snapshot, Pattern line) {
+    final match = RegExp(r'(s\d+) .*')
+        .allMatches(snapshot)
+        .firstWhere(
+          (m) => m.group(0)!.contains(line),
+          orElse: () => fail('no line with $line in:\n$snapshot'),
+        );
+    return match.group(1)!;
+  }
+
+  setUpAll(() async {
+    if (!enabled) return;
+    process = await Process.start('dart', [
+      'run',
+      'bin/flutter_driving_mcp_server.dart',
+    ]);
+    process.stderr.transform(utf8.decoder).listen(stderr.write);
+    final client = MCPClient(Implementation(name: 'e2e', version: '0.0.0'));
+    server = client.connectServer(
+      stdioChannel(input: process.stdout, output: process.stdin),
+    );
+    await server.initialize(
+      InitializeRequest(
+        protocolVersion: ProtocolVersion.latestSupported,
+        capabilities: client.capabilities,
+        clientInfo: client.implementation,
+      ),
+    );
+    server.notifyInitialized();
+  });
+
+  tearDownAll(() async {
+    if (!enabled) return;
+    await call('stop');
+    await server.shutdown();
+    process.kill();
+  });
+
+  test('drives a hidden app without taking focus', () async {
+    final before = await frontmostApp();
+    final example = Directory('../flutter_driving_extension/example').absolute;
+    final launched = await ok('launch', {
+      'project': example.path,
+      'hidden': true,
+    });
+    expect(launched, contains('VM service'));
+    expect(await frontmostApp(), before, reason: 'launch took focus');
+
+    var snapshot = await ok('snapshot');
+    final loupe = refOf(snapshot, 'button tooltip "Loupe"');
+
+    await ok('tap', {'ref': loupe});
+    await ok('wait', {'for': 'text', 'text': 'Loupe taps: 1'});
+
+    await ok('press', {'keys': 'meta+k'});
+    await ok('wait', {'for': 'text', 'text': 'Shortcuts: 1'});
+
+    snapshot = await ok('snapshot');
+    await ok('type', {
+      'ref': refOf(snapshot, 'textField'),
+      'text': 'Ada',
+      'submit': true,
+    });
+    await ok('wait', {'for': 'text', 'text': 'Submitted: Ada'});
+
+    final pad = await ok('find', {'key': 'pad'});
+    expect(pad, startsWith('w0 GestureDetector'));
+    await ok('drag', {'ref': 'w0', 'dx': -200, 'device': 'touch'});
+    snapshot = await ok('snapshot');
+    expect(snapshot, contains(r'Dragged: -200\n'));
+    await ok('drag', {'ref': 'w0', 'dx': 150, 'device': 'trackpad'});
+    snapshot = await ok('snapshot');
+    expect(snapshot, contains(r'Dragged: -50\n'));
+
+    await ok('find', {'key': 'zoom'});
+    await ok('pinch', {'ref': 'w0', 'scale': 2, 'device': 'trackpad'});
+    await ok('wait', {'for': 'text', 'text': 'Zoom: 2.00'});
+
+    await ok('find', {'key': 'list'});
+    await ok('scroll', {'ref': 'w0', 'dy': 2000});
+    await ok('wait', {'for': 'text', 'text': 'Row 45'});
+    await ok('scroll', {'ref': 'w0', 'dy': -2000, 'device': 'trackpad'});
+    await ok('wait', {'for': 'text', 'text': 'Row 0'});
+
+    expect(await ok('find', {'text': 'Painted'}), 'nothing found');
+    expect(await ok('find', {'type': 'CustomPaint'}), contains('CustomPaint'));
+
+    final shot = await call('screenshot');
+    expect(shot.isError ?? false, isFalse, reason: textOf(shot));
+    expect(shot.content.where((c) => c.isImage), hasLength(1));
+    final whole = RegExp(r'(\d+) x (\d+) px').firstMatch(textOf(shot))!;
+    final shotOfLoupe = await call('screenshot', {'ref': loupe, 'scale': 2});
+    final part = RegExp(r'(\d+) x (\d+) px').firstMatch(textOf(shotOfLoupe))!;
+    expect(int.parse(part.group(1)!), lessThan(int.parse(whole.group(1)!)));
+
+    expect(await ok('evaluate', {'expression': '1 + 2'}), '3');
+    expect(await ok('hot_reload'), startsWith('hot reloaded'));
+    await ok('wait', {'for': 'text', 'text': 'Loupe taps: 1'});
+    expect(await ok('hot_restart'), startsWith('hot restarted'));
+    await ok('wait', {'for': 'text', 'text': 'Loupe taps: 0'});
+    await ok('tap', {'ref': refOf(await ok('snapshot'), 'tooltip "Loupe"')});
+    await ok('wait', {'for': 'text', 'text': 'Loupe taps: 1'});
+    expect(await ok('logs'), contains('flutter_driving-vm-service'));
+    expect(await frontmostApp(), before, reason: 'driving took focus');
+  }, skip: enabled ? false : 'builds a macOS app: set FLUTTER_DRIVING_E2E=1');
+}
