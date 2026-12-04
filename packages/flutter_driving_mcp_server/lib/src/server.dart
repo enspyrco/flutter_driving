@@ -69,7 +69,10 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
       '(sN) or find (wN). The app must call enableFlutterDriving() from '
       'package:flutter_driving_extension in its entry point. On macOS, '
       'launch builds the app and starts it behind the frontmost app, so it '
-      'never takes focus; frames keep being drawn while it is covered.';
+      'never takes focus; frames keep being drawn while it is covered. '
+      'Layout can keep moving after the app looks loaded, as images decode '
+      'and take their size, so wait for the thing you will act on right '
+      'before acting on it, not for something else earlier.';
 
   void _registerTools() {
     registerTool(_launchTool, _guard(_launch));

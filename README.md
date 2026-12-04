@@ -58,6 +58,12 @@ you're doing.
 3. Ask the model to `launch` with `target: test_driver/driven_app.dart`, then
    `snapshot`.
 
+Wait for what you'll act on, right before acting on it. `idle` only means
+no frame is pending, and layout keeps moving after an app looks loaded:
+an image that decodes late takes its height and pushes everything below
+it down. A row that was on screen a moment after the header appeared can
+be off screen a few seconds later, and both answers were true when given.
+
 ## Why not flutter_driver
 
 - Its finders are tied to Flutter's own widget classes, so a `Tooltip` from
