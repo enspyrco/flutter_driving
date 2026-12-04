@@ -1,22 +1,11 @@
 # flutter_driving_extension
 
 The in-app half of [flutter_driving](https://github.com/enspyrco/flutter_driving).
-Until it is on pub.dev, depend on it from git. Add an override for
-`flutter_driving_api`, which it names by version and pub would otherwise
-look for on pub.dev:
+
 
 ```yaml
 dev_dependencies:
-  flutter_driving_extension:
-    git:
-      url: https://github.com/enspyrco/flutter_driving
-      path: packages/flutter_driving_extension
-
-dependency_overrides:
-  flutter_driving_api:
-    git:
-      url: https://github.com/enspyrco/flutter_driving
-      path: packages/flutter_driving_api
+  flutter_driving_extension: ^0.1.0
 ```
 
 Call `enableFlutterDriving()` at the top of a driven entry point, before
