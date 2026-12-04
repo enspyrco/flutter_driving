@@ -158,6 +158,34 @@ void main() {
     expect(HardwareKeyboard.instance.logicalKeysPressed, isEmpty);
   });
 
+  testWidgets('a row built outside the viewport does not count as shown', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView.builder(
+            itemCount: 100,
+            itemExtent: 50,
+            itemBuilder: (_, i) => Text('Row $i'),
+          ),
+        ),
+      ),
+    );
+    // 600 px of viewport shows rows 0-11; the scroll cache builds more.
+    expect(find.text('Row 13', skipOffstage: false), findsOneWidget);
+    final finder = WidgetFinder();
+    final reader = SemanticsReader();
+    expect(finder.showsText('Row 5'), isTrue);
+    expect(reader.showsText('Row 5'), isTrue);
+    expect(finder.showsText('Row 13'), isFalse);
+    expect(reader.showsText('Row 13'), isFalse);
+    final found = finder.find(const ByText('Row 13', exact: true));
+    expect(found.widgets.single.rect, isNull, reason: found.toText());
+    handle.dispose();
+  });
+
   testWidgets('typing goes into the focused field', (tester) async {
     await start(tester);
     await tester.tap(find.byType(TextField));

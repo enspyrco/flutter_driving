@@ -451,7 +451,8 @@ sealed class WaitCondition {
 }
 
 /// No frame scheduled or in progress, and no transient callbacks waiting:
-/// animations have finished.
+/// animations have finished. Not "the app is ready": work that schedules no
+/// frame, such as reading a file, can still be under way.
 final class Idle extends WaitCondition {
   const Idle();
 
@@ -459,7 +460,8 @@ final class Idle extends WaitCondition {
   _WaitKind get _kind => _WaitKind.idle;
 }
 
-/// [text] shows in the semantics tree or in a Text widget.
+/// [text] shows on screen, in a semantics node a snapshot would list or in a
+/// text widget not clipped out of view.
 final class TextAppears extends WaitCondition {
   const TextAppears(this.text);
 
@@ -472,7 +474,7 @@ final class TextAppears extends WaitCondition {
   JsonObject _fields() => JsonObject.of({'text': text});
 }
 
-/// [text] shows in neither the semantics tree nor any Text widget.
+/// [text] shows nowhere on screen, in the sense of [TextAppears].
 final class TextGone extends WaitCondition {
   const TextGone(this.text);
 

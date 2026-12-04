@@ -78,9 +78,11 @@ class SemanticsReader {
         _describe(node, depth, rect),
   ]);
 
-  /// Whether any node's label, value, hint or tooltip contains [text].
+  /// Whether any node a snapshot would list has a label, value, hint or
+  /// tooltip containing [text].
   bool showsText(String text) => walk().any((entry) {
     final data = entry.node.getSemanticsData();
+    if (data.flagsCollection.isHidden) return false;
     return data.label.contains(text) ||
         data.value.contains(text) ||
         data.hint.contains(text) ||

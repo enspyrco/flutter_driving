@@ -583,8 +583,12 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     name: 'wait',
     description:
         'Wait until a condition holds, failing after timeout_ms (default '
-        '5000). for: idle (animations done), text (text shows), textGone, '
-        'refGone (needs ref).',
+        '5000). for: idle, text, textGone or refGone (needs ref). idle means '
+        'no frame or animation is pending, not that the app is ready: an '
+        'app reading files or the network schedules no frames, so idle holds '
+        'while it loads. After launch, wait for text the loaded app shows. '
+        'text and textGone count only what is on screen, as snapshot does: '
+        'a row a list keeps built outside its viewport does not show.',
     inputSchema: Schema.object(
       properties: {
         'for': Schema.string(),
