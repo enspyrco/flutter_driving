@@ -2,7 +2,6 @@
 
 The in-app half of [flutter_driving](https://github.com/enspyrco/flutter_driving).
 
-
 ```yaml
 dev_dependencies:
   flutter_driving_extension: ^0.1.0
