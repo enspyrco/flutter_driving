@@ -15,23 +15,11 @@ you're doing.
 
 ## Quick start
 
-1. Add the extension to the app and make a driven entry point. Until the
-   packages are on pub.dev, take both from git. The extension depends on
-   `flutter_driving_api` by version, and pub looks for that version on
-   pub.dev, so it needs an override pointing it at git too:
+1. Add the extension to the app and make a driven entry point:
 
    ```yaml
    dev_dependencies:
-     flutter_driving_extension:
-       git:
-         url: https://github.com/enspyrco/flutter_driving
-         path: packages/flutter_driving_extension
-
-   dependency_overrides:
-     flutter_driving_api:
-       git:
-         url: https://github.com/enspyrco/flutter_driving
-         path: packages/flutter_driving_api
+     flutter_driving_extension: ^0.1.0
    ```
 
    ```dart
@@ -45,14 +33,11 @@ you're doing.
    }
    ```
 
-2. Install the MCP server for every Claude Code session. Until it is on
-   pub.dev, run it from a clone, where the workspace resolves its sibling
-   packages. `dart pub global activate --source git` can't, for the same
-   reason as above:
+2. Install the MCP server for every Claude Code session:
 
    ```sh
-   git clone https://github.com/enspyrco/flutter_driving && (cd flutter_driving && flutter pub get)
-   claude mcp add -s user flutter_driving -- dart run "$PWD/flutter_driving/packages/flutter_driving_mcp_server/bin/flutter_driving_mcp_server.dart"
+   dart pub global activate flutter_driving_mcp_server
+   claude mcp add -s user flutter_driving -- flutter_driving_mcp_server
    ```
 
 3. Ask the model to `launch` with `target: test_driver/driven_app.dart`, then

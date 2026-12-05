@@ -1,16 +1,13 @@
 # flutter_driving_mcp_server
 
 An MCP server that drives one Flutter app at a time through
-[flutter_driving_extension](../flutter_driving_extension). It keeps a
-single VM service connection open, so each tool call costs one round trip.
-
-Until it is on pub.dev, run it from a clone of the repo, where the pub
-workspace resolves `flutter_driving_api`. Activating it from git can't
-resolve that package, which isn't on pub.dev yet:
+[flutter_driving_extension](https://pub.dev/packages/flutter_driving_extension).
+It keeps a single VM service connection open, so each tool call costs one
+round trip.
 
 ```sh
-git clone https://github.com/enspyrco/flutter_driving && (cd flutter_driving && flutter pub get)
-claude mcp add -s user flutter_driving -- dart run "$PWD/flutter_driving/packages/flutter_driving_mcp_server/bin/flutter_driving_mcp_server.dart"
+dart pub global activate flutter_driving_mcp_server
+claude mcp add -s user flutter_driving -- flutter_driving_mcp_server
 ```
 
 | Tool | Does |
