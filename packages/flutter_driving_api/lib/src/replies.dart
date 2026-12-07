@@ -177,11 +177,11 @@ List<T> _names<T extends Enum>(
   String field,
   List<T> values,
 ) => List.unmodifiable([
-  for (final name in r.stringsOrNull(field) ?? const <String>[])
+  for (final (i, name) in (r.stringsOrNull(field) ?? const <String>[]).indexed)
     byName(values, name) ??
-        (throw JsonFieldException(
-          field,
-          'names among ${values.map((v) => v.name).join(', ')}',
+        (throw JsonFieldException.at(
+          r.path.named(field).element(i),
+          'one of ${values.map((v) => v.name).join(', ')}',
         )),
 ]);
 

@@ -1,6 +1,6 @@
 name: flutter_driving_extension
 description: Lets a flutter_driving client snapshot, tap, drag, type into and screenshot a running Flutter app through the Dart VM service.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/enspyrco/flutter_driving/tree/main/packages/flutter_driving_extension
 resolution: workspace
 
@@ -9,10 +9,10 @@ environment:
   flutter: ">=3.38.0"
 
 dependencies:
-  checked_json: ^0.5.0
+  checked_json: ^0.6.0
   flutter:
     sdk: flutter
-  flutter_driving_api: ^0.1.0
+  flutter_driving_api: ^0.2.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

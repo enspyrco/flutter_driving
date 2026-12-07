@@ -364,8 +364,8 @@ sealed class ScreenshotArea {
 
   factory ScreenshotArea.fromJson(JsonObject json) => json.strictly(
     (r) => switch ((r.stringOrNull('ref'), r.objectOrNull('rect'))) {
-      (final String _, final JsonObject _) => throw JsonFieldException(
-        'rect',
+      (final String _, final JsonObject _) => throw JsonFieldException.at(
+        r.path.named('rect'),
         'absent when `ref` is given',
       ),
       (final String _, null) => AreaOfElement(

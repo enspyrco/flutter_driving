@@ -96,6 +96,38 @@ void main() {
     );
   });
 
+  test('an unknown name in a node list is refused by its place', () {
+    expect(
+      () => SnapshotNode.fromJson(
+        JsonObject.decode(
+          '{"ref":"s1","depth":0,'
+          '"rect":{"left":0,"top":0,"width":1,"height":1},'
+          '"actions":["tap","fly"]}',
+        ),
+      ),
+      throwsA(
+        isA<JsonFieldException>().having(
+          (e) => '${e.path}',
+          'path',
+          'actions[1]',
+        ),
+      ),
+    );
+  });
+
+  test('a screenshot area with both ref and rect is refused at rect', () {
+    expect(
+      () => ScreenshotArea.fromJson(
+        JsonObject.decode(
+          '{"ref":"s1","rect":{"left":0,"top":0,"width":1,"height":1}}',
+        ),
+      ),
+      throwsA(
+        isA<JsonFieldException>().having((e) => '${e.path}', 'path', 'rect'),
+      ),
+    );
+  });
+
   group('replies survive the wire', () {
     final node = SnapshotNode(
       ref: SemanticsRef.id(12),
