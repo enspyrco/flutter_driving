@@ -68,8 +68,14 @@ final class SnapshotReply extends DrivingReply {
   /// One line per node, indented by depth:
   /// `s12 button "Loupe" [tap] (1140,22 32x32)`. Nodes with nothing to say
   /// (no role, text or action) are left out and their children lifted.
-  String toText() {
-    final lines = <String>[];
+  String toText() =>
+      [for (final (:node, :indent) in shown) '${'  ' * indent}${node.line}']
+          .join('\n');
+
+  /// The nodes [toText] prints, each with how far it is indented once
+  /// empty ancestors are lifted out.
+  List<({SnapshotNode node, int indent})> get shown {
+    final found = <({SnapshotNode node, int indent})>[];
     var skippedDepths = <int>[];
     for (final node in nodes) {
       skippedDepths = [
@@ -80,10 +86,9 @@ final class SnapshotReply extends DrivingReply {
         skippedDepths.add(node.depth);
         continue;
       }
-      final indent = '  ' * (node.depth - skippedDepths.length);
-      lines.add('$indent${node.line}');
+      found.add((node: node, indent: node.depth - skippedDepths.length));
     }
-    return lines.join('\n');
+    return found;
   }
 }
 
@@ -131,7 +136,10 @@ final class SnapshotNode {
       states.isEmpty;
 
   /// `s12 button "Loupe" = "3" [tap] {focused} (1140,22 32x32)`.
-  String get line => [
+  String get line => '$description $rect';
+
+  /// The line without the rect: `s12 button "Loupe" = "3" [tap] {focused}`.
+  String get description => [
     ref.text,
     for (final role in roles) role.name,
     if (label.isNotEmpty) _quoted(label),
@@ -140,7 +148,6 @@ final class SnapshotNode {
     if (hint.isNotEmpty) 'hint ${_quoted(hint)}',
     if (actions.isNotEmpty) '[${actions.map((a) => a.name).join(' ')}]',
     if (states.isNotEmpty) '{${states.map((s) => s.name).join(' ')}}',
-    rect.toString(),
   ].join(' ');
 
   factory SnapshotNode.fromJson(JsonObject json) => json.strictly(

@@ -100,8 +100,15 @@ void main() {
     var snapshot = await ok('snapshot');
     final loupe = refOf(snapshot, 'button tooltip "Loupe"');
 
-    await ok('tap', {'ref': loupe});
-    await ok('wait', {'for': 'text', 'text': 'Loupe taps: 1'});
+    final tapped = await ok('tap', {'ref': loupe});
+    expect(tapped, contains('changed since your last snapshot:\n'));
+    expect(tapped, contains('~ '));
+    expect(tapped, contains('Loupe taps: 1'));
+    expect(
+      tapped,
+      isNot(matches(RegExp('\\b$loupe\\b'))),
+      reason: 'the button did not change',
+    );
 
     await ok('press', {'keys': 'meta+k'});
     await ok('wait', {'for': 'text', 'text': 'Shortcuts: 1'});

@@ -27,7 +27,30 @@ claude mcp add -s user flutter_driving -- flutter_driving_mcp_server
 | `logs` | The app's stdout and stderr, `dart:developer` logs and the flutter tool's messages. |
 | `stop` | Ends an app it launched; an attached app is only disconnected. |
 
-Two macOS findings shape `launch`:
+## What changed, instead of another snapshot
+
+Once the model has taken a snapshot, `tap`, `hover`, `drag`, `scroll`,
+`pinch`, `action`, `type` and `press` answer with what changed on screen
+since the last tree it saw, so it needn't snapshot again to see what its
+action did:
+
+```
+tapped at (780,28)
+changed since your last snapshot:
+~ s4 scrollable "Loupe taps: 1" [focus] (0,0 800x600)
+```
+
+`- s7 "Go"` is a node gone, `+ s23 button "Go" [tap] (368,93 64x48)` one
+new, `~` one whose text, role, actions, states or size changed, and
+`moved (0,-112): s11-s14` nodes that only moved. Nodes are matched by ref,
+which a node keeps until the framework rebuilds it; a rebuilt one shows as
+gone and new. When the changes would be longer than the whole tree, the
+answer is the whole tree instead.
+
+`flutter_driving_mcp_server --no-report-changes` answers with the action's
+result alone.
+
+## Two macOS findings shape `launch`
 
 - `open -j` never starts a Flutter app's engine. So a hidden launch starts
   behind the app in front, then hides the app by its pid.
