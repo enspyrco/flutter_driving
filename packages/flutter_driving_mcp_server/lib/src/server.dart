@@ -649,7 +649,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     } else if (a.stringOrNull('key') case final String key) {
       by = ByKey(key);
     } else {
-      throw JsonFieldException('text', 'one of text, type or key');
+      throw JsonFieldException.at(a.path, 'an object with one of text, type or key');
     }
     return _drive(FindRequest(by));
   }
