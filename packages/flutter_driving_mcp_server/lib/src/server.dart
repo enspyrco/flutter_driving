@@ -149,19 +149,37 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
       _resultOf(await _connection.send(request));
 
   Future<CallToolResult> _snapshot() async {
-    final reply = await _connection.send(const SnapshotRequest());
-    if (reply is SnapshotReply) _session?.seen = reply;
-    return _resultOf(reply);
+    final (:reply, :caveat) = await _settledSnapshot(_connection);
+    if (reply is! SnapshotReply) return _resultOf(reply);
+    _session?.seen = reply;
+    return _text('${reply.toText()}$caveat');
   }
 
-  /// How long an action's answer waits for the animations it started, such
-  /// as a menu fading in, before reporting what changed.
+  /// How long a snapshot waits for running animations, such as a menu
+  /// fading in, before reading the tree.
   static const _animationLimit = Duration(seconds: 1);
+
+  /// The tree once animations have finished, since a node fading in has no
+  /// semantics until it is drawn; with a [caveat] line when they were still
+  /// running at [_animationLimit].
+  static Future<({DrivingReply reply, String caveat})> _settledSnapshot(
+    AppConnection connection,
+  ) async {
+    final settled = await connection.send(
+      const WaitRequest(Idle(), timeout: _animationLimit),
+    );
+    return (
+      reply: await connection.send(const SnapshotRequest()),
+      caveat: settled is Waited
+          ? ''
+          : '\n(still animating after ${_animationLimit.inMilliseconds} ms, '
+                'so this may change further)',
+    );
+  }
 
   /// Carries out a request that can change the screen. Once the model has
   /// seen a snapshot, the answer adds what changed since then, or the whole
-  /// tree when that is shorter, measured once animations have finished: a
-  /// node fading in has no semantics until it is drawn.
+  /// tree when that is shorter, measured once animations have finished.
   Future<CallToolResult> _act(DrivingRequest request) async {
     final session = _session;
     final reply = await _connection.send(request);
@@ -169,14 +187,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     if (!reportChanges || reply is! Done || session == null || before == null) {
       return _resultOf(reply);
     }
-    final settled = await session.connection.send(
-      const WaitRequest(Idle(), timeout: _animationLimit),
-    );
-    final caveat = settled is Waited
-        ? ''
-        : '\n(still animating after ${_animationLimit.inMilliseconds} ms, so '
-              'this may change further)';
-    final after = await session.connection.send(const SnapshotRequest());
+    final (reply: after, :caveat) = await _settledSnapshot(session.connection);
     if (after is! SnapshotReply) return _resultOf(reply);
     session.seen = after;
     final changes = SnapshotChanges.between(before, after).toText();

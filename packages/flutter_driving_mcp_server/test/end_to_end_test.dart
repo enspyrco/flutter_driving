@@ -97,6 +97,13 @@ void main() {
     expect(launched, contains('VM service'));
     expect(await frontmostApp(), before, reason: 'launch took focus');
 
+    // Before any snapshot a tap answers at once, so this snapshot is taken
+    // while the menu fades in, and must wait for it.
+    expect(await ok('find', {'key': 'more'}), startsWith('w0 '));
+    expect(await ok('tap', {'ref': 'w0'}), isNot(contains('\n')));
+    expect(await ok('snapshot'), contains('menuItem "Delete" [tap'));
+    expect(await ok('press', {'keys': 'escape'}), isNot(contains('menuItem')));
+
     var snapshot = await ok('snapshot');
     final loupe = refOf(snapshot, 'button tooltip "Loupe"');
 

@@ -44,6 +44,7 @@ class _ExampleAppState extends State<ExampleApp> {
                 onPressed: () => setState(() => _loupeTaps++),
               ),
               PopupMenuButton<String>(
+                key: const ValueKey('more'),
                 tooltip: 'More',
                 onSelected: (v) => setState(() => _chosen = v),
                 itemBuilder: (_) => const [

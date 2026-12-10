@@ -14,7 +14,7 @@ claude mcp add -s user flutter_driving -- flutter_driving_mcp_server
 | --- | --- |
 | `launch` | macOS: `flutter build macos --debug`, then `open -g`. The app starts behind the app in front, or hidden. Other devices: `flutter run --machine`. |
 | `attach` | Connects to a running app by its VM service address. |
-| `snapshot` | The semantics tree, one line per node: `s27 button tooltip "Loupe" [tap focus] (760,8 40x40)`. |
+| `snapshot` | The semantics tree, one line per node: `s27 button tooltip "Loupe" [tap focus] (760,8 40x40)`. Taken once animations finish (up to 1 s), since a node fading in has no semantics yet. |
 | `tap`, `hover`, `drag`, `scroll`, `pinch` | Real pointer gestures at a ref (`s12`, `w3`) or a point, from a mouse, touch, trackpad or stylus. |
 | `action` | A semantics action on a node, as a screen reader would perform it. |
 | `type` | Text into the focused field, or into a field it taps first. |

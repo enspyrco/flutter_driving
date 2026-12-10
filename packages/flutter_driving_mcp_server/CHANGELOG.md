@@ -1,6 +1,7 @@
 ## 0.2.0
 
 - Once the model has taken a snapshot, tap, hover, drag, scroll, pinch, action, type and press answer with what changed on screen since the last tree it saw, or the whole tree when that is shorter. `--no-report-changes` turns it off.
+- `snapshot`, and the snapshot behind each change report, waits up to a second for running animations to finish first. A menu fading in has no semantics until it is drawn, so a snapshot one frame after opening it showed only the menu's dismiss barrier.
 - The version the server reports to clients is its own again; it said 0.1.0 in 0.1.1.
 
 ## 0.1.1
