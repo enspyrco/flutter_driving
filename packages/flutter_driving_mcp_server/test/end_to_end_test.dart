@@ -110,6 +110,14 @@ void main() {
       reason: 'the button did not change',
     );
 
+    // A menu animates open and shut; its answers must wait for that.
+    final opened = await ok('tap', {'ref': refOf(snapshot, 'tooltip "More"')});
+    expect(opened, contains('menuItem "Delete" [tap'));
+    final chose = await ok('tap', {'ref': refOf(opened, 'menuItem "Delete"')});
+    expect(chose, contains('Chosen: Delete'));
+    expect(chose, isNot(contains('menuItem')));
+    expect('$opened$chose', isNot(contains('still animating')));
+
     await ok('press', {'keys': 'meta+k'});
     await ok('wait', {'for': 'text', 'text': 'Shortcuts: 1'});
 

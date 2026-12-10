@@ -154,9 +154,14 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     return _resultOf(reply);
   }
 
+  /// How long an action's answer waits for the animations it started, such
+  /// as a menu fading in, before reporting what changed.
+  static const _animationLimit = Duration(seconds: 1);
+
   /// Carries out a request that can change the screen. Once the model has
   /// seen a snapshot, the answer adds what changed since then, or the whole
-  /// tree when that is shorter.
+  /// tree when that is shorter, measured once animations have finished: a
+  /// node fading in has no semantics until it is drawn.
   Future<CallToolResult> _act(DrivingRequest request) async {
     final session = _session;
     final reply = await _connection.send(request);
@@ -164,6 +169,13 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     if (!reportChanges || reply is! Done || session == null || before == null) {
       return _resultOf(reply);
     }
+    final settled = await session.connection.send(
+      const WaitRequest(Idle(), timeout: _animationLimit),
+    );
+    final caveat = settled is Waited
+        ? ''
+        : '\n(still animating after ${_animationLimit.inMilliseconds} ms, so '
+              'this may change further)';
     final after = await session.connection.send(const SnapshotRequest());
     if (after is! SnapshotReply) return _resultOf(reply);
     session.seen = after;
@@ -174,7 +186,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
         : changes.length < whole.length
         ? 'changed since your last snapshot:\n$changes'
         : 'the screen now:\n$whole';
-    return _text('${reply.detail ?? 'done'}\n$report');
+    return _text('${reply.detail ?? 'done'}\n$report$caveat');
   }
 
   static CallToolResult _resultOf(DrivingReply reply) => switch (reply) {

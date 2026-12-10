@@ -3,7 +3,7 @@ import 'package:flutter_driving_extension/flutter_driving_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// An app with one of each thing worth driving: a tooltip-only icon button,
-/// a text field, a horizontal drag pad, a long list, a key shortcut and
+/// a menu that animates open and shut, a text field, a horizontal drag pad, a long list, a key shortcut and
 /// text a CustomPaint draws, which semantics can't see.
 void main() {
   enableFlutterDriving();
@@ -23,6 +23,7 @@ class _ExampleAppState extends State<ExampleApp> {
   var _dragged = 0.0;
   var _zoom = 1.0;
   var _submitted = '';
+  var _chosen = 'nothing';
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -42,6 +43,14 @@ class _ExampleAppState extends State<ExampleApp> {
                 icon: const Icon(Icons.search),
                 onPressed: () => setState(() => _loupeTaps++),
               ),
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (v) => setState(() => _chosen = v),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'Copy', child: Text('Copy')),
+                  PopupMenuItem(value: 'Delete', child: Text('Delete')),
+                ],
+              ),
             ],
           ),
           body: Row(
@@ -60,6 +69,7 @@ class _ExampleAppState extends State<ExampleApp> {
                       Text('Dragged: ${_dragged.round()}'),
                       Text('Zoom: ${_zoom.toStringAsFixed(2)}'),
                       Text('Submitted: $_submitted'),
+                      Text('Chosen: $_chosen'),
                       TextField(
                         decoration: const InputDecoration(labelText: 'Name'),
                         onSubmitted: (v) => setState(() => _submitted = v),
