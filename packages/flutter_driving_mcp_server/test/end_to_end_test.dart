@@ -97,11 +97,33 @@ void main() {
     expect(launched, contains('VM service'));
     expect(await frontmostApp(), before, reason: 'launch took focus');
 
+    // Before any snapshot a tap answers at once, so this snapshot is taken
+    // while the menu fades in, and must wait for it.
+    expect(await ok('find', {'key': 'more'}), startsWith('w0 '));
+    expect(await ok('tap', {'ref': 'w0'}), isNot(contains('\n')));
+    expect(await ok('snapshot'), contains('menuItem "Delete" [tap'));
+    expect(await ok('press', {'keys': 'escape'}), isNot(contains('menuItem')));
+
     var snapshot = await ok('snapshot');
     final loupe = refOf(snapshot, 'button tooltip "Loupe"');
 
-    await ok('tap', {'ref': loupe});
-    await ok('wait', {'for': 'text', 'text': 'Loupe taps: 1'});
+    final tapped = await ok('tap', {'ref': loupe});
+    expect(tapped, contains('changed since your last snapshot:\n'));
+    expect(tapped, contains('~ '));
+    expect(tapped, contains('Loupe taps: 1'));
+    expect(
+      tapped,
+      isNot(matches(RegExp('\\b$loupe\\b'))),
+      reason: 'the button did not change',
+    );
+
+    // A menu animates open and shut; its answers must wait for that.
+    final opened = await ok('tap', {'ref': refOf(snapshot, 'tooltip "More"')});
+    expect(opened, contains('menuItem "Delete" [tap'));
+    final chose = await ok('tap', {'ref': refOf(opened, 'menuItem "Delete"')});
+    expect(chose, contains('Chosen: Delete'));
+    expect(chose, isNot(contains('menuItem')));
+    expect('$opened$chose', isNot(contains('still animating')));
 
     await ok('press', {'keys': 'meta+k'});
     await ok('wait', {'for': 'text', 'text': 'Shortcuts: 1'});

@@ -23,6 +23,10 @@ final class LogicalOffset {
   @override
   int get hashCode => Object.hash(dx, dy);
 
+  /// This offset to the tenth of a pixel its [toString] shows, so two that
+  /// print the same compare equal.
+  LogicalOffset get asPrinted => LogicalOffset(_toTenths(dx), _toTenths(dy));
+
   @override
   String toString() => '(${_short(dx)},${_short(dy)})';
 }
@@ -67,11 +71,27 @@ final class LogicalRect {
   @override
   int get hashCode => Object.hash(left, top, width, height);
 
+  /// This rect to the tenth of a pixel its [toString] shows, so two that
+  /// print the same compare equal.
+  LogicalRect get asPrinted => LogicalRect(
+    _toTenths(left),
+    _toTenths(top),
+    _toTenths(width),
+    _toTenths(height),
+  );
+
   /// `(x,y wxh)`, rounded to whole pixels, as a snapshot line shows it.
   @override
   String toString() =>
       '(${_short(left)},${_short(top)} ${_short(width)}x${_short(height)})';
 }
 
-String _short(double v) =>
-    v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
+/// [v] to a tenth of a pixel, without a trailing `.0`.
+String _short(double v) {
+  final tenths = _toTenths(v);
+  return tenths == tenths.roundToDouble()
+      ? tenths.round().toString()
+      : tenths.toStringAsFixed(1);
+}
+
+double _toTenths(double v) => (v * 10).round() / 10;

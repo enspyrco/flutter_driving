@@ -14,7 +14,7 @@ claude mcp add -s user flutter_driving -- flutter_driving_mcp_server
 | --- | --- |
 | `launch` | macOS: `flutter build macos --debug`, then `open -g`. The app starts behind the app in front, or hidden. Other devices: `flutter run --machine`. |
 | `attach` | Connects to a running app by its VM service address. |
-| `snapshot` | The semantics tree, one line per node: `s27 button tooltip "Loupe" [tap focus] (760,8 40x40)`. |
+| `snapshot` | The semantics tree, one line per node: `s27 button tooltip "Loupe" [tap focus] (760,8 40x40)`. Taken once animations finish (up to 1 s), since a node fading in has no semantics yet. |
 | `tap`, `hover`, `drag`, `scroll`, `pinch` | Real pointer gestures at a ref (`s12`, `w3`) or a point, from a mouse, touch, trackpad or stylus. |
 | `action` | A semantics action on a node, as a screen reader would perform it. |
 | `type` | Text into the focused field, or into a field it taps first. |
@@ -27,7 +27,30 @@ claude mcp add -s user flutter_driving -- flutter_driving_mcp_server
 | `logs` | The app's stdout and stderr, `dart:developer` logs and the flutter tool's messages. |
 | `stop` | Ends an app it launched; an attached app is only disconnected. |
 
-Two macOS findings shape `launch`:
+## What changed, instead of another snapshot
+
+Once the model has taken a snapshot, `tap`, `hover`, `drag`, `scroll`,
+`pinch`, `action`, `type` and `press` answer with what changed on screen
+since the last tree it saw, so it needn't snapshot again to see what its
+action did:
+
+```
+tapped at (780,28)
+changed since your last snapshot:
+~ s4 scrollable "Loupe taps: 1" [focus] (0,0 800x600)
+```
+
+`- s7 "Go"` is a node gone, `+ s23 button "Go" [tap] (368,93 64x48)` one
+new, `~` one whose text, role, actions, states or size changed, and
+`moved (0,-112): s11-s14` nodes that only moved. Nodes are matched by ref,
+which a node keeps until the framework rebuilds it; a rebuilt one shows as
+gone and new. When the changes would be longer than the whole tree, the
+answer is the whole tree instead.
+
+`flutter_driving_mcp_server --no-report-changes` answers with the action's
+result alone.
+
+## Two macOS findings shape `launch`
 
 - `open -j` never starts a Flutter app's engine. So a hidden launch starts
   behind the app in front, then hides the app by its pid.

@@ -9,6 +9,7 @@ import 'app_connection.dart';
 import 'flutter_daemon.dart';
 import 'log_buffer.dart';
 import 'macos_launcher.dart';
+import 'version.dart';
 
 /// The app being driven, and how it came to be running.
 class _Session {
@@ -37,6 +38,10 @@ class _Session {
 
   /// Started here with `open`, so stopping it means ending its process.
   final bool launchedOnMacos;
+
+  /// The tree as the model last saw it, which an action's changes are
+  /// measured from. Null until it takes a snapshot.
+  SnapshotReply? seen;
 }
 
 /// An MCP server that drives one Flutter app at a time through the
@@ -46,19 +51,27 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     super.channel, {
     MacosLauncher? macosLauncher,
     this._start = startProcess,
+    this.reportChanges = true,
   }) : _macosLauncher = macosLauncher ?? MacosLauncher(),
        super.fromStreamChannel(
          implementation: Implementation(
            name: 'flutter_driving',
-           version: '0.1.0',
+           version: packageVersion,
          ),
-         instructions: _instructions,
+         instructions: reportChanges
+             ? '$_instructions $_changesNote'
+             : _instructions,
        ) {
     _registerTools();
   }
 
   final MacosLauncher _macosLauncher;
   final StartProcess _start;
+
+  /// Whether a tool that can change the screen answers with what changed
+  /// since the model's last snapshot.
+  final bool reportChanges;
+
   final _logs = LogBuffer();
   _Session? _session;
 
@@ -74,10 +87,17 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
       'and take their size, so wait for the thing you will act on right '
       'before acting on it, not for something else earlier.';
 
+  static const _changesNote =
+      'After your first snapshot, tap, hover, drag, scroll, pinch, action, '
+      'type and press answer with what changed on screen since the last tree '
+      'you saw: `- ref` gone, `+ line` new, `~ line` changed, `moved (dx,dy): '
+      'refs` for nodes that only moved. Read that instead of taking another '
+      'snapshot; refs not mentioned are as they were.';
+
   void _registerTools() {
     registerTool(_launchTool, _guard(_launch));
     registerTool(_attachTool, _guard(_attach));
-    registerTool(_snapshotTool, _guard((_) => _drive(const SnapshotRequest())));
+    registerTool(_snapshotTool, _guard((_) => _snapshot()));
     registerTool(_tapTool, _guard(_tap));
     registerTool(_hoverTool, _guard(_hover));
     registerTool(_dragTool, _guard(_drag));
@@ -127,6 +147,58 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
 
   Future<CallToolResult> _drive(DrivingRequest request) async =>
       _resultOf(await _connection.send(request));
+
+  Future<CallToolResult> _snapshot() async {
+    final (:reply, :caveat) = await _settledSnapshot(_connection);
+    if (reply is! SnapshotReply) return _resultOf(reply);
+    _session?.seen = reply;
+    return _text('${reply.toText()}$caveat');
+  }
+
+  /// How long a snapshot waits for running animations, such as a menu
+  /// fading in, before reading the tree.
+  static const _animationLimit = Duration(seconds: 1);
+
+  /// The tree once animations have finished, since a node fading in has no
+  /// semantics until it is drawn; with a [caveat] line when they were still
+  /// running at [_animationLimit].
+  static Future<({DrivingReply reply, String caveat})> _settledSnapshot(
+    AppConnection connection,
+  ) async {
+    final settled = await connection.send(
+      const WaitRequest(Idle(), timeout: _animationLimit),
+    );
+    return (
+      reply: await connection.send(const SnapshotRequest()),
+      caveat: settled is Waited
+          ? ''
+          : '\n(still animating after ${_animationLimit.inMilliseconds} ms, '
+                'so this may change further)',
+    );
+  }
+
+  /// Carries out a request that can change the screen. Once the model has
+  /// seen a snapshot, the answer adds what changed since then, or the whole
+  /// tree when that is shorter, measured once animations have finished.
+  Future<CallToolResult> _act(DrivingRequest request) async {
+    final session = _session;
+    final reply = await _connection.send(request);
+    final before = session?.seen;
+    if (!reportChanges || reply is! Done || session == null || before == null) {
+      return _resultOf(reply);
+    }
+    final (reply: after, :caveat) = await _settledSnapshot(session.connection);
+    if (after is! SnapshotReply) return _resultOf(reply);
+    session.seen = after;
+    final changes = SnapshotChanges.between(before, after).toText();
+    final whole = after.toText();
+    final report = changes.isEmpty
+        ? 'nothing on screen changed since your last snapshot'
+        : changes.length < whole.length
+        ? 'changed since your last snapshot:\n$changes'
+        : 'the screen now:\n$whole';
+    return _text('${reply.detail ?? 'done'}\n$report$caveat');
+  }
 
   static CallToolResult _resultOf(DrivingReply reply) => switch (reply) {
     Done(:final detail) => _text(detail ?? 'done'),
@@ -358,7 +430,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _tap(JsonObject a) => _drive(
+  Future<CallToolResult> _tap(JsonObject a) => _act(
     PointerRequest(
       gesture: (a.booleanOrNull('long') ?? false)
           ? LongPress(duration: _durationFrom(a))
@@ -381,7 +453,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     inputSchema: Schema.object(properties: _targetProperties),
   );
 
-  Future<CallToolResult> _hover(JsonObject a) => _drive(
+  Future<CallToolResult> _hover(JsonObject a) => _act(
     PointerRequest(
       gesture: const Hover(),
       target: _targetFrom(a),
@@ -407,7 +479,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _drag(JsonObject a) => _drive(
+  Future<CallToolResult> _drag(JsonObject a) => _act(
     PointerRequest(
       gesture: DragBy(_offsetFrom(a), duration: _durationFrom(a)),
       target: _targetFrom(a),
@@ -438,7 +510,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _scroll(JsonObject a) => _drive(
+  Future<CallToolResult> _scroll(JsonObject a) => _act(
     PointerRequest(
       gesture: ScrollBy(_offsetFrom(a), duration: _durationFrom(a)),
       target: _targetFrom(a),
@@ -462,7 +534,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _pinch(JsonObject a) => _drive(
+  Future<CallToolResult> _pinch(JsonObject a) => _act(
     PointerRequest(
       gesture: Pinch(a.number('scale').toDouble(), duration: _durationFrom(a)),
       target: _targetFrom(a),
@@ -487,7 +559,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _action(JsonObject a) => _drive(
+  Future<CallToolResult> _action(JsonObject a) => _act(
     ActionRequest(
       a.parsed('ref', SemanticsRef.parse, 'a snapshot ref like s12'),
       a.parsed(
@@ -515,7 +587,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _type(JsonObject a) => _drive(
+  Future<CallToolResult> _type(JsonObject a) => _act(
     TypeRequest(
       a.string('text'),
       into: a.has('ref') || a.has('x') ? _targetFrom(a) : null,
@@ -537,7 +609,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _press(JsonObject a) => _drive(
+  Future<CallToolResult> _press(JsonObject a) => _act(
     PressRequest(a.parsed('keys', KeyCombo.parse, 'a key combo like meta+f')),
   );
 
@@ -649,7 +721,10 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     } else if (a.stringOrNull('key') case final String key) {
       by = ByKey(key);
     } else {
-      throw JsonFieldException.at(a.path, 'an object with one of text, type or key');
+      throw JsonFieldException.at(
+        a.path,
+        'an object with one of text, type or key',
+      );
     }
     return _drive(FindRequest(by));
   }

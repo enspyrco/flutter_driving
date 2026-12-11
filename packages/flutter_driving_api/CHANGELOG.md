@@ -1,3 +1,9 @@
+## 0.2.1
+
+- `SnapshotChanges.between(before, after)`: what differs between two snapshots, matched by ref, as nodes gone, new, changed, and moved in groups by how far.
+- `SnapshotReply.shown` (the nodes `toText` prints, with their indent), `SnapshotNode.description` (its line without the rect), and `asPrinted` on `LogicalRect` and `LogicalOffset`.
+- Rects print whole pixels without a trailing `.0`: `72.00000001` printed as `72.0`, and now prints as `72`.
+
 ## 0.2.0
 
 - Moves to checked_json ^0.6.0, whose JsonObject appears in every fromJson and toJson here, so this is a breaking release.

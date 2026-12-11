@@ -1,6 +1,6 @@
 name: flutter_driving_api
 description: The requests and replies a flutter_driving client and the in-app extension exchange over the Dart VM service.
-version: 0.2.0
+version: 0.2.1
 repository: https://github.com/enspyrco/flutter_driving/tree/main/packages/flutter_driving_api
 resolution: workspace
 

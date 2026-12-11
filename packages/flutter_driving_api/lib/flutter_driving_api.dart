@@ -7,4 +7,5 @@ export 'src/key_combo.dart';
 export 'src/node_vocabulary.dart';
 export 'src/replies.dart';
 export 'src/requests.dart';
+export 'src/snapshot_changes.dart';
 export 'src/target.dart';
