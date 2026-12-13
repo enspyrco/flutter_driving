@@ -155,27 +155,32 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     return _text('${reply.toText()}$caveat');
   }
 
-  /// How long a snapshot waits for running animations, such as a menu
-  /// fading in, before reading the tree.
+  /// How long a snapshot or screenshot waits for running animations, such
+  /// as a menu fading in, before reading the screen.
   static const _animationLimit = Duration(seconds: 1);
 
-  /// The tree once animations have finished, since a node fading in has no
-  /// semantics until it is drawn; with a [caveat] line when they were still
-  /// running at [_animationLimit].
-  static Future<({DrivingReply reply, String caveat})> _settledSnapshot(
+  /// The reply to [request] once animations have finished, since a node
+  /// fading in has no semantics and is drawn half-transparent; with a
+  /// [caveat] line when they were still running at [_animationLimit].
+  static Future<({DrivingReply reply, String caveat})> _settled(
     AppConnection connection,
+    DrivingRequest request,
   ) async {
     final settled = await connection.send(
       const WaitRequest(Idle(), timeout: _animationLimit),
     );
     return (
-      reply: await connection.send(const SnapshotRequest()),
+      reply: await connection.send(request),
       caveat: settled is Waited
           ? ''
           : '\n(still animating after ${_animationLimit.inMilliseconds} ms, '
                 'so this may change further)',
     );
   }
+
+  static Future<({DrivingReply reply, String caveat})> _settledSnapshot(
+    AppConnection connection,
+  ) => _settled(connection, const SnapshotRequest());
 
   /// Carries out a request that can change the screen. Once the model has
   /// seen a snapshot, the answer adds what changed since then, or the whole
@@ -617,9 +622,9 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     name: 'screenshot',
     description:
         'A PNG of the window, an element (ref) or a rect (x, y, width, '
-        'height), from the last frame drawn. scale is image pixels per '
-        'logical pixel (default 1; 2 for retina detail). It shows only what '
-        'was drawn: check state with snapshot, not a picture.',
+        'height), once running animations finish (up to 1 s). scale is '
+        'image pixels per logical pixel (default 1; 2 for retina detail). It '
+        'shows only what was drawn: check state with snapshot, not a picture.',
     inputSchema: Schema.object(
       properties: {
         'ref': Schema.string(),
@@ -632,7 +637,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     ),
   );
 
-  Future<CallToolResult> _screenshot(JsonObject a) {
+  Future<CallToolResult> _screenshot(JsonObject a) async {
     final ref = a.parsedOrNull('ref', ElementRef.parse, 'a ref like s12');
     final ScreenshotArea area = ref != null
         ? AreaOfElement(ref)
@@ -646,11 +651,20 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
             ),
           )
         : const WholeWindow();
-    return _drive(
+    final (:reply, :caveat) = await _settled(
+      _connection,
       ScreenshotRequest(
         area: area,
         scale: (a.numberOrNull('scale') ?? 1).toDouble(),
       ),
+    );
+    final result = _resultOf(reply);
+    if (caveat.isEmpty || reply is! ImageReply) return result;
+    return CallToolResult(
+      content: [
+        ...result.content,
+        TextContent(text: caveat.trim()),
+      ],
     );
   }
 
