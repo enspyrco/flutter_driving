@@ -1,3 +1,7 @@
+## 0.2.1
+
+- `screenshot` waits up to a second for running animations to finish too, as `snapshot` does, so one taken just after opening a menu no longer catches it half faded in.
+
 ## 0.2.0
 
 - Once the model has taken a snapshot, tap, hover, drag, scroll, pinch, action, type and press answer with what changed on screen since the last tree it saw, or the whole tree when that is shorter. `--no-report-changes` turns it off.

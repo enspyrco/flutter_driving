@@ -49,6 +49,12 @@ void main() {
     return text;
   }
 
+  String pngOf(CallToolResult result) {
+    expect(result.isError ?? false, isFalse, reason: textOf(result));
+    final image = result.content.where((c) => c.isImage).single;
+    return (image as ImageContent).data;
+  }
+
   String refOf(String snapshot, Pattern line) {
     final match = RegExp(r'(s\d+) .*')
         .allMatches(snapshot)
@@ -97,10 +103,17 @@ void main() {
     expect(launched, contains('VM service'));
     expect(await frontmostApp(), before, reason: 'launch took focus');
 
-    // Before any snapshot a tap answers at once, so this snapshot is taken
-    // while the menu fades in, and must wait for it.
+    // Before any snapshot a tap answers at once, so this screenshot and
+    // snapshot are taken while the menu fades in, and must wait for it.
     expect(await ok('find', {'key': 'more'}), startsWith('w0 '));
     expect(await ok('tap', {'ref': 'w0'}), isNot(contains('\n')));
+    final duringFade = pngOf(await call('screenshot'));
+    await ok('wait', {'for': 'idle'});
+    expect(
+      duringFade == pngOf(await call('screenshot')),
+      isTrue,
+      reason: 'the screenshot was taken before the menu finished opening',
+    );
     expect(await ok('snapshot'), contains('menuItem "Delete" [tap'));
     expect(await ok('press', {'keys': 'escape'}), isNot(contains('menuItem')));
 
