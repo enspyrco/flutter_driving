@@ -152,16 +152,32 @@ final class SnapshotNode {
 
   factory SnapshotNode.fromJson(JsonObject json) => json.strictly(
     (r) => SnapshotNode(
-      ref: r.parsed('ref', SemanticsRef.parse, 'a semantics ref like s12'),
+      ref: r.parsed(
+        'ref',
+        SemanticsRef.parse,
+        const WantedPhrase('a semantics ref like s12'),
+      ),
       depth: r.integer('depth'),
       rect: r.decoded('rect', LogicalRect.fromJson),
-      roles: _names(r, 'roles', NodeRole.values),
+      roles: _names(
+        r.valueOrNull('roles'),
+        NodeRole.values,
+        const WantedPhrase('a node role'),
+      ),
       label: r.stringOrNull('label') ?? '',
       value: r.stringOrNull('value') ?? '',
       hint: r.stringOrNull('hint') ?? '',
       tooltip: r.stringOrNull('tooltip') ?? '',
-      actions: _names(r, 'actions', DrivingAction.values),
-      states: _names(r, 'states', NodeState.values),
+      actions: _names(
+        r.valueOrNull('actions'),
+        DrivingAction.values,
+        const WantedPhrase('a semantics action'),
+      ),
+      states: _names(
+        r.valueOrNull('states'),
+        NodeState.values,
+        const WantedPhrase('a node state'),
+      ),
     ),
   );
 
@@ -180,16 +196,12 @@ final class SnapshotNode {
 }
 
 List<T> _names<T extends Enum>(
-  RecordingJsonReader r,
-  String field,
+  JsonValue? list,
   List<T> values,
+  WantedPhrase wanted,
 ) => List.unmodifiable([
-  for (final (i, name) in (r.stringsOrNull(field) ?? const <String>[]).indexed)
-    byName(values, name) ??
-        (throw JsonFieldException.at(
-          r.path.named(field).element(i),
-          'one of ${values.map((v) => v.name).join(', ')}',
-        )),
+  for (final name in list?.asList() ?? const <JsonValue>[])
+    name.asParsed((n) => byName(values, n), wanted),
 ]);
 
 String _quoted(String text) {
@@ -287,7 +299,11 @@ final class FoundWidget {
 
   factory FoundWidget.fromJson(JsonObject json) => json.strictly(
     (r) => FoundWidget(
-      ref: r.parsed('ref', WidgetRef.parse, 'a widget ref like w3'),
+      ref: r.parsed(
+        'ref',
+        WidgetRef.parse,
+        const WantedPhrase('a widget ref like w3'),
+      ),
       type: r.string('type'),
       rect: r.decodedOrNull('rect', LogicalRect.fromJson),
       text: r.stringOrNull('text'),

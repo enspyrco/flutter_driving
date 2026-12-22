@@ -7,7 +7,11 @@ sealed class Target {
   /// `{"ref": "s12"}` or `{"x": 10, "y": 20}`.
   factory Target.fromJson(JsonObject json) => json.strictly(
     (r) =>
-        r.parsedOrNull('ref', ElementRef.parse, 'a ref like s12') ??
+        r.parsedOrNull(
+          'ref',
+          ElementRef.parse,
+          const WantedPhrase('a ref like s12'),
+        ) ??
         LogicalPoint(r.number('x').toDouble(), r.number('y').toDouble()),
   );
 

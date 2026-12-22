@@ -1,3 +1,8 @@
+## 0.2.2
+
+- Moves to checked_json ^0.7.6 and flutter_driving_api ^0.3.0.
+- An unknown `action` is refused as not an action the snapshot lists on that node, instead of listing every action; the tool's schema still lists them.
+
 ## 0.2.1
 
 - `screenshot` waits up to a second for running animations to finish too, as `snapshot` does, so one taken just after opening a menu no longer catches it half faded in.
