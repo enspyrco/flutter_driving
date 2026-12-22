@@ -20,11 +20,23 @@ sealed class DrivingRequest {
       RequestKind.pointer => PointerRequest(
         gesture: r.decoded('gesture', Gesture.fromJson),
         target: r.decoded('target', Target.fromJson),
-        device: r.parsedOrNull('device', _device, 'a pointer device'),
-        button: r.parsedOrNull('button', _button, 'a mouse button'),
+        device: r.parsedOrNull(
+          'device',
+          _device,
+          const WantedPhrase('a pointer device'),
+        ),
+        button: r.parsedOrNull(
+          'button',
+          _button,
+          const WantedPhrase('a mouse button'),
+        ),
       ),
       RequestKind.action => ActionRequest(
-        r.parsed('ref', SemanticsRef.parse, 'a semantics ref like s12'),
+        r.parsed(
+          'ref',
+          SemanticsRef.parse,
+          const WantedPhrase('a semantics ref like s12'),
+        ),
         r.oneOf('action', DrivingAction.values, (a) => a.name),
       ),
       RequestKind.type => TypeRequest(
@@ -34,7 +46,11 @@ sealed class DrivingRequest {
         submit: r.booleanOrNull('submit') ?? false,
       ),
       RequestKind.press => PressRequest(
-        r.parsed('combo', KeyCombo.parse, 'a key combo like meta+f'),
+        r.parsed(
+          'combo',
+          KeyCombo.parse,
+          const WantedPhrase('a key combo like meta+f'),
+        ),
       ),
       RequestKind.screenshot => ScreenshotRequest(
         area:
@@ -366,10 +382,10 @@ sealed class ScreenshotArea {
     (r) => switch ((r.stringOrNull('ref'), r.objectOrNull('rect'))) {
       (final String _, final JsonObject _) => throw JsonFieldException.at(
         r.path.named('rect'),
-        'absent when `ref` is given',
+        const WantedPhrase('absent when `ref` is given'),
       ),
       (final String _, null) => AreaOfElement(
-        r.parsed('ref', ElementRef.parse, 'a ref like s12'),
+        r.parsed('ref', ElementRef.parse, const WantedPhrase('a ref like s12')),
       ),
       (null, final JsonObject _) => AreaOfRect(
         r.decoded('rect', LogicalRect.fromJson),
@@ -435,7 +451,7 @@ sealed class WaitCondition {
       _WaitKind.textAppears => TextAppears(r.string('text')),
       _WaitKind.textGone => TextGone(r.string('text')),
       _WaitKind.refGone => RefGone(
-        r.parsed('ref', ElementRef.parse, 'a ref like s12'),
+        r.parsed('ref', ElementRef.parse, const WantedPhrase('a ref like s12')),
       ),
     },
   );

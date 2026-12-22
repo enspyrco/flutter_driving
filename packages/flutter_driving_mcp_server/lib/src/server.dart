@@ -279,7 +279,10 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
         build: a.booleanOrNull('build') ?? true,
         environment: {
           if (env != null)
-            for (final name in env.keys) name: env.string(name),
+            for (final (:key, :value, where: _) in env.decodedFields(
+              (v) => v.asString(),
+            ))
+              key: value,
         },
         buildArguments: extra,
       );
@@ -346,7 +349,11 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
   );
 
   Future<CallToolResult> _attach(JsonObject a) async {
-    final uri = a.parsed('uri', Uri.tryParse, 'a VM service address');
+    final uri = a.parsed(
+      'uri',
+      Uri.tryParse,
+      const WantedPhrase('a VM service address'),
+    );
     await _endSession(stopApp: false);
     final connection = await AppConnection.connect(uri, _logs);
     _session = _Session(
@@ -401,13 +408,17 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
   };
 
   static Target _targetFrom(JsonObject a) =>
-      a.parsedOrNull('ref', ElementRef.parse, 'a ref like s12 or w3') ??
+      a.parsedOrNull(
+        'ref',
+        ElementRef.parse,
+        const WantedPhrase('a ref like s12 or w3'),
+      ) ??
       LogicalPoint(a.number('x').toDouble(), a.number('y').toDouble());
 
   static PointerDevice? _deviceFrom(JsonObject a) => a.parsedOrNull(
     'device',
     (n) => byName(PointerDevice.values, n),
-    'mouse, touch, trackpad or stylus',
+    const WantedPhrase('mouse, touch, trackpad or stylus'),
   );
 
   static Duration? _durationFrom(JsonObject a) =>
@@ -447,7 +458,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
       button: a.parsedOrNull(
         'button',
         (n) => byName(MouseButton.values, n),
-        'primary, secondary or middle',
+        const WantedPhrase('primary, secondary or middle'),
       ),
     ),
   );
@@ -566,11 +577,15 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
 
   Future<CallToolResult> _action(JsonObject a) => _act(
     ActionRequest(
-      a.parsed('ref', SemanticsRef.parse, 'a snapshot ref like s12'),
+      a.parsed(
+        'ref',
+        SemanticsRef.parse,
+        const WantedPhrase('a snapshot ref like s12'),
+      ),
       a.parsed(
         'action',
         (n) => byName(DrivingAction.values, n),
-        DrivingAction.values.map((v) => v.name).join(', '),
+        const WantedPhrase('an action the snapshot lists on that node'),
       ),
     ),
   );
@@ -615,7 +630,13 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
   );
 
   Future<CallToolResult> _press(JsonObject a) => _act(
-    PressRequest(a.parsed('keys', KeyCombo.parse, 'a key combo like meta+f')),
+    PressRequest(
+      a.parsed(
+        'keys',
+        KeyCombo.parse,
+        const WantedPhrase('a key combo like meta+f'),
+      ),
+    ),
   );
 
   static final _screenshotTool = Tool(
@@ -638,7 +659,11 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
   );
 
   Future<CallToolResult> _screenshot(JsonObject a) async {
-    final ref = a.parsedOrNull('ref', ElementRef.parse, 'a ref like s12');
+    final ref = a.parsedOrNull(
+      'ref',
+      ElementRef.parse,
+      const WantedPhrase('a ref like s12'),
+    );
     final ScreenshotArea area = ref != null
         ? AreaOfElement(ref)
         : a.has('width')
@@ -693,13 +718,13 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     final WaitCondition condition = switch (a.parsed(
       'for',
       (n) => byName(_WaitFor.values, n),
-      'idle, text, textGone or refGone',
+      const WantedPhrase('idle, text, textGone or refGone'),
     )) {
       _WaitFor.idle => const Idle(),
       _WaitFor.text => TextAppears(a.string('text')),
       _WaitFor.textGone => TextGone(a.string('text')),
       _WaitFor.refGone => RefGone(
-        a.parsed('ref', ElementRef.parse, 'a ref like s12'),
+        a.parsed('ref', ElementRef.parse, const WantedPhrase('a ref like s12')),
       ),
     };
     return _drive(
@@ -737,7 +762,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     } else {
       throw JsonFieldException.at(
         a.path,
-        'an object with one of text, type or key',
+        const WantedPhrase('an object with one of text, type or key'),
       );
     }
     return _drive(FindRequest(by));
