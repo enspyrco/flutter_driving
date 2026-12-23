@@ -89,10 +89,15 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
 
   static const _changesNote =
       'After your first snapshot, tap, hover, drag, scroll, pinch, action, '
-      'type and press answer with what changed on screen since the last tree '
-      'you saw: `- ref` gone, `+ line` new, `~ line` changed, `moved (dx,dy): '
-      'refs` for nodes that only moved. Read that instead of taking another '
-      'snapshot; refs not mentioned are as they were.';
+      'type and press answer with what changed in the semantics tree since '
+      'the last tree you saw: `- ref` gone, `+ line` new, `~ line` changed, '
+      '`moved (dx,dy): refs` for nodes that only moved. Read that instead of '
+      'taking another snapshot; refs not mentioned are as they were. It is '
+      'read once animations finish, so the answer to your last action '
+      'already shows the end state, and no final snapshot is needed to '
+      'confirm it unless it says the app was still animating. A change that '
+      'is only painted, such as an icon drawn on a canvas, has no node in '
+      'the tree, so it shows only in a screenshot.';
 
   void _registerTools() {
     registerTool(_launchTool, _guard(_launch));
@@ -198,7 +203,9 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     final changes = SnapshotChanges.between(before, after).toText();
     final whole = after.toText();
     final report = changes.isEmpty
-        ? 'nothing on screen changed since your last snapshot'
+        ? 'the semantics tree has not changed since your last snapshot; '
+              'a change that is only painted has no node in it, so if you '
+              'expected one, a screenshot shows it'
         : changes.length < whole.length
         ? 'changed since your last snapshot:\n$changes'
         : 'the screen now:\n$whole';
