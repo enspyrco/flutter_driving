@@ -1,3 +1,7 @@
+## 0.2.4
+
+- What change reports mean, and that the report after the last action already shows the end state so no final snapshot is needed, is said in the `snapshot` tool's description instead of the server instructions. A client may drop the instructions but always shows a tool's description. With `--no-report-changes` the description leaves it out.
+
 ## 0.2.3
 
 - An action that changes no node answers that the semantics tree has not changed, instead of that nothing on screen changed, which was false when the change was only painted (an icon drawn on a canvas). It says a screenshot shows such a change, if one was expected.

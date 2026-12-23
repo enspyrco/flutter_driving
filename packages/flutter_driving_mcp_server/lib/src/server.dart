@@ -58,9 +58,7 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
            name: 'flutter_driving',
            version: packageVersion,
          ),
-         instructions: reportChanges
-             ? '$_instructions $_changesNote'
-             : _instructions,
+         instructions: _instructions,
        ) {
     _registerTools();
   }
@@ -87,6 +85,9 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
       'and take their size, so wait for the thing you will act on right '
       'before acting on it, not for something else earlier.';
 
+  /// Said in the snapshot tool's description, not the server instructions,
+  /// since a client may drop instructions but always shows a tool's
+  /// description, and that is where the model decides whether to snapshot.
   static const _changesNote =
       'After your first snapshot, tap, hover, drag, scroll, pinch, action, '
       'type and press answer with what changed in the semantics tree since '
@@ -385,14 +386,18 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     };
   }
 
-  static final _snapshotTool = Tool(
+  static const _snapshotDescription =
+      "The app's semantics tree, one node per line with a ref, role, "
+      'label, value, actions in [brackets], states in {braces} and its '
+      'rect (x,y wxh) in logical pixels: `s12 button "Save" [tap] '
+      '(10,20 80x32)`. Pass a ref to tap, action, type or screenshot. '
+      'Text drawn by a CustomPaint has no node; use find for it.';
+
+  late final _snapshotTool = Tool(
     name: 'snapshot',
-    description:
-        "The app's semantics tree, one node per line with a ref, role, "
-        'label, value, actions in [brackets], states in {braces} and its '
-        'rect (x,y wxh) in logical pixels: `s12 button "Save" [tap] '
-        '(10,20 80x32)`. Pass a ref to tap, action, type or screenshot. '
-        'Text drawn by a CustomPaint has no node; use find for it.',
+    description: reportChanges
+        ? '$_snapshotDescription $_changesNote'
+        : _snapshotDescription,
     inputSchema: Schema.object(),
   );
 
