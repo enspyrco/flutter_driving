@@ -30,9 +30,9 @@ claude mcp add -s user flutter_driving -- flutter_driving_mcp_server
 ## What changed, instead of another snapshot
 
 Once the model has taken a snapshot, `tap`, `hover`, `drag`, `scroll`,
-`pinch`, `action`, `type` and `press` answer with what changed on screen
-since the last tree it saw, so it needn't snapshot again to see what its
-action did:
+`pinch`, `action`, `type` and `press` answer with what changed in the
+semantics tree since the last tree it saw, so it needn't snapshot again to
+see what its action did:
 
 ```
 tapped at (780,28)
@@ -46,6 +46,12 @@ new, `~` one whose text, role, actions, states or size changed, and
 which a node keeps until the framework rebuilds it; a rebuilt one shows as
 gone and new. When the changes would be longer than the whole tree, the
 answer is the whole tree instead.
+
+The report is read once animations finish, so the answer to the last action
+already shows the end state. It covers the semantics tree only: a change
+that is only painted, such as an icon drawn on a canvas toggling, has no
+node, so an action whose only effect is painted answers that the tree has
+not changed and says a screenshot shows such a change.
 
 `flutter_driving_mcp_server --no-report-changes` answers with the action's
 result alone.

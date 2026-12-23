@@ -138,6 +138,14 @@ void main() {
     expect(chose, isNot(contains('menuItem')));
     expect('$opened$chose', isNot(contains('still animating')));
 
+    // An action that changes no node says so of the tree, not the screen.
+    final unbound = await ok('press', {'keys': 'meta+j'});
+    expect(
+      unbound,
+      contains('the semantics tree has not changed since your last snapshot'),
+    );
+    expect(unbound, contains('screenshot'));
+
     await ok('press', {'keys': 'meta+k'});
     await ok('wait', {'for': 'text', 'text': 'Shortcuts: 1'});
 

@@ -1,3 +1,8 @@
+## 0.2.3
+
+- An action that changes no node answers that the semantics tree has not changed, instead of that nothing on screen changed, which was false when the change was only painted (an icon drawn on a canvas). It says a screenshot shows such a change, if one was expected.
+- The instructions say the change report after the last action already shows the end state, so no final snapshot is needed to confirm it unless the app was still animating, and that painted-only changes show only in a screenshot.
+
 ## 0.2.2
 
 - Moves to checked_json ^0.7.6 and flutter_driving_api ^0.3.0.
