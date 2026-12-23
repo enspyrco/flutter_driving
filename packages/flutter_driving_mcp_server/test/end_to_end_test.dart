@@ -20,13 +20,39 @@ void main() {
   late ServerConnection server;
   late Process process;
 
-  Future<String> frontmostApp() async {
+  final example = Directory('../flutter_driving_extension/example').absolute;
+
+  /// The example app's bundle id, read from the file that sets it.
+  String exampleBundleId() =>
+      RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = (\S+)')
+          .firstMatch(
+            File('${example.path}/macos/Runner/Configs/AppInfo.xcconfig')
+                .readAsStringSync(),
+          )!
+          .group(1)!;
+
+  /// Bundle id of the app in front. Checked against the example app, not
+  /// against what was in front before, so another app coming forward during
+  /// the build doesn't fail the test.
+  Future<String> frontmostBundleId() async {
     final result = await Process.run('osascript', [
       '-e',
-      'tell application "System Events" to get name of first application '
-          'process whose frontmost is true',
+      'tell application "System Events" to get bundle identifier of first '
+          'application process whose frontmost is true',
     ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
     return '${result.stdout}'.trim();
+  }
+
+  /// Whether a process with [bundleId] is running, so a wrong id can't make
+  /// the focus check pass by naming an app that never ran.
+  Future<bool> isRunning(String bundleId) async {
+    final result = await Process.run('osascript', [
+      '-e',
+      'tell application "System Events" to exists (first application '
+          'process whose bundle identifier is "$bundleId")',
+    ]);
+    return '${result.stdout}'.trim() == 'true';
   }
 
   Future<CallToolResult> call(
@@ -94,14 +120,18 @@ void main() {
   });
 
   test('drives a hidden app without taking focus', () async {
-    final before = await frontmostApp();
-    final example = Directory('../flutter_driving_extension/example').absolute;
+    final bundleId = exampleBundleId();
     final launched = await ok('launch', {
       'project': example.path,
       'hidden': true,
     });
     expect(launched, contains('VM service'));
-    expect(await frontmostApp(), before, reason: 'launch took focus');
+    expect(await isRunning(bundleId), isTrue, reason: 'no $bundleId running');
+    expect(
+      await frontmostBundleId(),
+      isNot(bundleId),
+      reason: 'launch took focus',
+    );
 
     // Before any snapshot a tap answers at once, so this screenshot and
     // snapshot are taken while the menu fades in, and must wait for it.
@@ -195,6 +225,10 @@ void main() {
     await ok('tap', {'ref': refOf(await ok('snapshot'), 'tooltip "Loupe"')});
     await ok('wait', {'for': 'text', 'text': 'Loupe taps: 1'});
     expect(await ok('logs'), contains('flutter_driving-vm-service'));
-    expect(await frontmostApp(), before, reason: 'driving took focus');
+    expect(
+      await frontmostBundleId(),
+      isNot(bundleId),
+      reason: 'driving took focus',
+    );
   }, skip: enabled ? false : 'builds a macOS app: set FLUTTER_DRIVING_E2E=1');
 }
