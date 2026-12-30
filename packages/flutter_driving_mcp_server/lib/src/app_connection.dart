@@ -171,6 +171,14 @@ class AppConnection {
   /// The app's process id, as the VM reports it.
   Future<int?> pid() async => (await _service.getVM()).pid;
 
+  /// Whether the app runs on a desktop, where a tap is a mouse click unless
+  /// the request says otherwise.
+  Future<bool> isOnDesktop() async => const {
+    'macos',
+    'windows',
+    'linux',
+  }.contains((await _service.getVM()).operatingSystem);
+
   Future<void> close() async {
     for (final s in _subscriptions) {
       await s.cancel();
