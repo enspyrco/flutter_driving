@@ -176,6 +176,36 @@ void main() {
     );
     expect(unbound, contains('screenshot'));
 
+    // A tap whose only effect is painted says so in text, by found widget,
+    // by ref, by point and by semantics action.
+    const repainted = 'box is different from just before this action';
+    const notRepainted = 'box is the same as before';
+    Future<String> rectOf(String key) async =>
+        RegExp(r'\(\d+,\d+ 32x32\)')
+            .firstMatch(await ok('find', {'key': key}))!
+            .group(0)!;
+    final dotRect = await rectOf('dot');
+    expect(await ok('tap', {'ref': 'w0'}), contains("w0's $repainted"));
+    final dot = refOf(snapshot, dotRect);
+    expect(await ok('tap', {'ref': dot}), contains("$dot's $repainted"));
+    final [left, top, ...] = [
+      for (final m in RegExp(r'\d+').allMatches(dotRect))
+        int.parse(m.group(0)!),
+    ];
+    expect(
+      await ok('tap', {'x': left + 16, 'y': top + 16}),
+      contains("$dot's $repainted"),
+    );
+    expect(
+      await ok('action', {'ref': dot, 'action': 'tap'}),
+      contains("$dot's $repainted"),
+    );
+
+    // A button that does nothing but highlight under the mouse did not
+    // change, though the mouse arrives with the tap.
+    final dead = refOf(snapshot, await rectOf('dead'));
+    expect(await ok('tap', {'ref': dead}), contains("$dead's $notRepainted"));
+
     await ok('press', {'keys': 'meta+k'});
     await ok('wait', {'for': 'text', 'text': 'Shortcuts: 1'});
 

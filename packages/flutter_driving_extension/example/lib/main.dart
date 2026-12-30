@@ -3,8 +3,9 @@ import 'package:flutter_driving_extension/flutter_driving_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// An app with one of each thing worth driving: a tooltip-only icon button,
-/// a menu that animates open and shut, a text field, a horizontal drag pad, a long list, a key shortcut and
-/// text a CustomPaint draws, which semantics can't see.
+/// a menu that animates open and shut, a text field, a horizontal drag pad, a
+/// long list, a key shortcut, text and a toggle a CustomPaint draws, which
+/// semantics can't see, and a button that only highlights under the mouse.
 void main() {
   enableFlutterDriving();
   runApp(const ExampleApp());
@@ -24,6 +25,7 @@ class _ExampleAppState extends State<ExampleApp> {
   var _zoom = 1.0;
   var _submitted = '';
   var _chosen = 'nothing';
+  var _dotFilled = false;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -102,6 +104,20 @@ class _ExampleAppState extends State<ExampleApp> {
                         height: 40,
                         child: CustomPaint(painter: _PaintedText()),
                       ),
+                      GestureDetector(
+                        key: const ValueKey('dot'),
+                        onTap: () => setState(() => _dotFilled = !_dotFilled),
+                        child: SizedBox.square(
+                          dimension: 32,
+                          child: CustomPaint(painter: _Dot(filled: _dotFilled)),
+                        ),
+                      ),
+                      InkWell(
+                        key: const ValueKey('dead'),
+                        hoverColor: Colors.orange,
+                        onTap: () {},
+                        child: const SizedBox.square(dimension: 32),
+                      ),
                     ],
                   ),
                 ),
@@ -141,4 +157,25 @@ class _PaintedText extends CustomPainter {
 
   @override
   bool shouldRepaint(_PaintedText oldDelegate) => false;
+}
+
+/// A circle drawn filled or as an outline: a toggle whose state is only
+/// painted.
+class _Dot extends CustomPainter {
+  const _Dot({required this.filled});
+
+  final bool filled;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawCircle(
+    size.center(Offset.zero),
+    size.shortestSide / 2 - 2,
+    Paint()
+      ..color = Colors.amber
+      ..style = filled ? PaintingStyle.fill : PaintingStyle.stroke
+      ..strokeWidth = 2,
+  );
+
+  @override
+  bool shouldRepaint(_Dot oldDelegate) => oldDelegate.filled != filled;
 }

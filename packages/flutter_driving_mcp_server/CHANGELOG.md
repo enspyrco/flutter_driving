@@ -1,3 +1,7 @@
+## 0.2.5
+
+- A tap or long press on something with no text and nothing inside it (an icon drawn on a canvas), or on a widget `find` named, that leaves the semantics tree unchanged now says whether what is drawn in its box changed. The answer is text, so a client that can't show images gets it too. The mouse is moved onto the element before the first picture, so a hover highlight doesn't count as a change. Other actions take no extra picture and answer as before.
+
 ## 0.2.4
 
 - What change reports mean, and that the report after the last action already shows the end state so no final snapshot is needed, is said in the `snapshot` tool's description instead of the server instructions. A client may drop the instructions but always shows a tool's description. With `--no-report-changes` the description leaves it out.

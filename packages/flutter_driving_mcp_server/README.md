@@ -50,8 +50,17 @@ answer is the whole tree instead.
 The report is read once animations finish, so the answer to the last action
 already shows the end state. It covers the semantics tree only: a change
 that is only painted, such as an icon drawn on a canvas toggling, has no
-node, so an action whose only effect is painted answers that the tree has
-not changed and says a screenshot shows such a change.
+node. For a tap on something with no text and nothing inside it, or on a
+widget `find` named, the server compares the element's pixels from just
+before and after, and says in text whether they differ:
+
+```
+tapped at (26,26)
+the semantics tree has not changed since your last snapshot, but what is drawn in s7's box is different from just before this action
+```
+
+Any other action whose only effect is painted answers that the tree has not
+changed and says a screenshot shows such a change.
 
 `flutter_driving_mcp_server --no-report-changes` answers with the action's
 result alone.

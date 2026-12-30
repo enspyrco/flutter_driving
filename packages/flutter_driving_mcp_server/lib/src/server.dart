@@ -9,6 +9,7 @@ import 'app_connection.dart';
 import 'flutter_daemon.dart';
 import 'log_buffer.dart';
 import 'macos_launcher.dart';
+import 'painted_change.dart';
 import 'version.dart';
 
 /// The app being driven, and how it came to be running.
@@ -98,7 +99,9 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
       'already shows the end state, and no final snapshot is needed to '
       'confirm it unless it says the app was still animating. A change that '
       'is only painted, such as an icon drawn on a canvas, has no node in '
-      'the tree, so it shows only in a screenshot.';
+      'the tree; when you tap something with no text, the answer says '
+      'whether what is drawn there changed, and any other painted change '
+      'shows only in a screenshot.';
 
   void _registerTools() {
     registerTool(_launchTool, _guard(_launch));
@@ -161,25 +164,18 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     return _text('${reply.toText()}$caveat');
   }
 
-  /// How long a snapshot or screenshot waits for running animations, such
-  /// as a menu fading in, before reading the screen.
-  static const _animationLimit = Duration(seconds: 1);
-
-  /// The reply to [request] once animations have finished, since a node
-  /// fading in has no semantics and is drawn half-transparent; with a
-  /// [caveat] line when they were still running at [_animationLimit].
+  /// The reply to [request] once animations have finished, with a [caveat]
+  /// line when they were still running at [animationLimit].
   static Future<({DrivingReply reply, String caveat})> _settled(
     AppConnection connection,
     DrivingRequest request,
   ) async {
-    final settled = await connection.send(
-      const WaitRequest(Idle(), timeout: _animationLimit),
-    );
+    final (:reply, :still) = await settled(connection, request);
     return (
-      reply: await connection.send(request),
-      caveat: settled is Waited
+      reply: reply,
+      caveat: still
           ? ''
-          : '\n(still animating after ${_animationLimit.inMilliseconds} ms, '
+          : '\n(still animating after ${animationLimit.inMilliseconds} ms, '
                 'so this may change further)',
     );
   }
@@ -188,13 +184,26 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     AppConnection connection,
   ) => _settled(connection, const SnapshotRequest());
 
+  /// Ends the answer to an action that left the tree unchanged, when nothing
+  /// is known about what was drawn.
+  static const _paintedNote =
+      '; a change that is only painted has no node in it, so if you expected '
+      'one, a screenshot shows it';
+
   /// Carries out a request that can change the screen. Once the model has
   /// seen a snapshot, the answer adds what changed since then, or the whole
   /// tree when that is shorter, measured once animations have finished.
   Future<CallToolResult> _act(DrivingRequest request) async {
     final session = _session;
-    final reply = await _connection.send(request);
     final before = session?.seen;
+    final watched = reportChanges && session != null && before != null
+        ? await WatchedElement.beforeSending(
+            request,
+            session.connection,
+            before,
+          )
+        : null;
+    final reply = await _connection.send(request);
     if (!reportChanges || reply is! Done || session == null || before == null) {
       return _resultOf(reply);
     }
@@ -204,9 +213,8 @@ base class FlutterDrivingServer extends MCPServer with ToolsSupport {
     final changes = SnapshotChanges.between(before, after).toText();
     final whole = after.toText();
     final report = changes.isEmpty
-        ? 'the semantics tree has not changed since your last snapshot; '
-              'a change that is only painted has no node in it, so if you '
-              'expected one, a screenshot shows it'
+        ? 'the semantics tree has not changed since your last snapshot'
+              '${await watched?.report() ?? _paintedNote}'
         : changes.length < whole.length
         ? 'changed since your last snapshot:\n$changes'
         : 'the screen now:\n$whole';
